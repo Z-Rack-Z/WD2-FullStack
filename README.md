@@ -111,7 +111,9 @@ docs/PLAN.md                build plan
 ```
 
 ## Decisions and reflection
+I already keep track of the video games I play, so I thought it would be a good idea to add them here.
+I'd also like to rate games once I've completed them and keep a list of my first-playthrough ratings.
+The data code lives in one file, so switching to a database in Milestone 3 won't touch the routes. 
+The hardest things to understand and implement were the middleware order and status codes like 201 and 204, and I still have yet to fully grasp them. 
+One thing I would change in the future is giving myself more time to prepare before designing a program. I built this by rough coding and designing the app and asking AI for advice.
 
-<!-- TODO (student): write 3–5 sentences in your own words. Why this theme? What did you
-decide and why (e.g. free-text platforms, PUT checks the body before the id)? What was
-hardest to get right? -->
