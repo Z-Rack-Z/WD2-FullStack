@@ -1,6 +1,4 @@
 node_modules/
 .env
-*.log
-# Local Claude Code settings stay private
-.claude/settings.local.json
-.claude/launch.json
+
+
