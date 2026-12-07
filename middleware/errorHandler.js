@@ -8,7 +8,9 @@ function errorHandler(err, req, res, next) {
     return res.status(400).json({ error: 'Request body must be a valid JSON object or array' });
   }
 
-  const status = err.status || err.statusCode || 500;
+  // Trust err.status only if it is a real HTTP error code; anything else is a 500.
+  const isHttpError = Number.isInteger(err.status) && err.status >= 400 && err.status <= 599;
+  const status = isHttpError ? err.status : 500;
   if (status >= 500) console.error(err);
   res.status(status).json({
     error: status >= 500 ? 'Something went wrong on the server' : err.message,

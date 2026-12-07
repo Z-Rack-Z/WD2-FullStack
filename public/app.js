@@ -11,7 +11,9 @@ Vue.createApp({
       filter: '',
       loading: true,
       saving: false,
-      error: '',
+      error: '',       // add-form errors
+      loadError: '',   // initial load failed
+      listError: '',   // delete failed
     };
   },
 
@@ -32,7 +34,7 @@ Vue.createApp({
       this.platforms = platforms;
       this.statuses = statuses;
     } catch (err) {
-      this.error = 'Could not load games: ' + err.message;
+      this.loadError = 'Could not load games: ' + err.message;
     } finally {
       this.loading = false;
     }
@@ -54,8 +56,11 @@ Vue.createApp({
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify(this.form),
+        }).catch((err) => {
+          // fetch only rejects when the server could not be reached at all
+          throw new Error('Could not reach the server: ' + err.message);
         });
-        const body = await res.json();
+        const body = await res.json().catch(() => ({}));
         if (res.status !== 201) throw new Error(body.error || 'Could not add game');
         this.games.push(body);
         this.form = emptyForm();
@@ -68,17 +73,18 @@ Vue.createApp({
 
     async removeGame(game) {
       if (!confirm(`Delete "${game.title}"?`)) return;
-      this.error = '';
+      this.listError = '';
       try {
         const res = await fetch(`/api/games/${game.id}`, { method: 'DELETE' });
         // 404 means it was already gone, so drop it from the list either way.
         if (res.status === 204 || res.status === 404) {
           this.games = this.games.filter((g) => g.id !== game.id);
         } else {
-          this.error = 'Could not delete game';
+          const body = await res.json().catch(() => ({}));
+          this.listError = body.error || 'Could not delete game';
         }
       } catch (err) {
-        this.error = 'Could not reach the server: ' + err.message;
+        this.listError = 'Could not reach the server: ' + err.message;
       }
     },
   },

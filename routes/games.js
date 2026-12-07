@@ -1,18 +1,15 @@
 // REST API for the main collection, mounted at /api/games in app.js.
 // Paths are nouns; the HTTP method says what happens.
+// The raw ":id" string goes straight to the store, which decides whether it
+// is a usable id; an unusable or unknown id comes back as null/false (404).
 const express = require('express');
 const store = require('../data/gamesStore');
 const { STATUSES } = require('../data/constants');
 
 const router = express.Router();
 
-// Turns ":id" into a number. Only plain digits count ("1", not "1e0" or "0x1").
-// Anything else can't be an existing game, so it is treated like a missing id (404).
-function parseId(raw) {
-  if (!/^[1-9]\d*$/.test(raw)) return null;
-  const id = Number(raw);
-  return Number.isSafeInteger(id) ? id : null;
-}
+const MAX_TITLE = 200;
+const MAX_NOTE = 1000;
 
 function notFound(res) {
   return res.status(404).json({ error: 'Game not found' });
@@ -25,6 +22,10 @@ function validateGame(body) {
   if (typeof title !== 'string' || title.trim() === '') {
     return { error: 'title is required and must be a non-empty string' };
   }
+  if (title.trim().length > MAX_TITLE) {
+    return { error: `title must be at most ${MAX_TITLE} characters` };
+  }
+  // Free text on purpose: /api/platforms lists suggestions, not a whitelist.
   if (typeof platform !== 'string' || platform.trim() === '') {
     return { error: 'platform is required and must be a non-empty string' };
   }
@@ -47,6 +48,9 @@ function validateGame(body) {
   }
   if (typeof note !== 'string') {
     return { error: 'note must be a string' };
+  }
+  if (note.trim().length > MAX_NOTE) {
+    return { error: `note must be at most ${MAX_NOTE} characters` };
   }
 
   return {
@@ -73,8 +77,7 @@ router.get('/', async (req, res) => {
 
 // GET /api/games/:id: one game
 router.get('/:id', async (req, res) => {
-  const id = parseId(req.params.id);
-  const game = id && (await store.getById(id));
+  const game = await store.getById(req.params.id);
   if (!game) return notFound(res);
   res.json(game);
 });
@@ -89,17 +92,18 @@ router.post('/', async (req, res) => {
 
 // PUT /api/games/:id: replace a game's fields
 router.put('/:id', async (req, res) => {
-  const id = parseId(req.params.id);
-  if (!id || !(await store.getById(id))) return notFound(res);
+  // Body first: a bad body is always 400; only a valid body on a missing id is 404.
   const { error, game } = validateGame(req.body);
   if (error) return res.status(400).json({ error });
-  res.json(await store.update(id, game));
+  const updated = await store.update(req.params.id, game);
+  if (!updated) return notFound(res);
+  res.json(updated);
 });
 
 // DELETE /api/games/:id: remove a game, 204 No Content
 router.delete('/:id', async (req, res) => {
-  const id = parseId(req.params.id);
-  if (!id || !(await store.remove(id))) return notFound(res);
+  const removed = await store.remove(req.params.id);
+  if (!removed) return notFound(res);
   res.status(204).end();
 });
 

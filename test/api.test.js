@@ -24,6 +24,13 @@ const send = (method, path, body) =>
     body: body ? JSON.stringify(body) : undefined,
   });
 
+// Creates a fresh game so a test never depends on seed data or earlier tests.
+async function createGame(fields = {}) {
+  const res = await send('POST', '/api/games', { title: 'Test game', platform: 'PC', ...fields });
+  assert.equal(res.status, 201);
+  return res.json();
+}
+
 test('Milestone 1 routes', async () => {
   assert.equal((await fetch(base + '/home')).status, 200);
   assert.equal((await fetch(base + '/about')).status, 200);
@@ -109,9 +116,12 @@ test('games CRUD lifecycle', async () => {
 });
 
 test('status filter: valid filters, unknown gets 400', async () => {
+  await createGame({ status: 'wishlist' });
   const res = await send('GET', '/api/games?status=wishlist');
   assert.equal(res.status, 200);
-  assert.ok((await res.json()).every((g) => g.status === 'wishlist'));
+  const games = await res.json();
+  assert.ok(games.length > 0, 'filtered list should not be empty');
+  assert.ok(games.every((g) => g.status === 'wishlist'));
   assert.equal((await send('GET', '/api/games?status=nonsense')).status, 400);
 });
 
@@ -138,5 +148,71 @@ test('only plain decimal ids are accepted', async () => {
   for (const id of ['1e0', '0x1', '01', '-1', '1.0']) {
     assert.equal((await send('GET', `/api/games/${id}`)).status, 404, id);
   }
-  assert.equal((await send('GET', '/api/games/1')).status, 200);
+  const game = await createGame();
+  assert.equal((await send('GET', `/api/games/${game.id}`)).status, 200);
+});
+
+test('POST fills in defaults for status, year and note', async () => {
+  const game = await createGame({ title: 'Minimal', platform: 'PC' });
+  assert.equal(game.status, 'backlog');
+  assert.equal(game.year, null);
+  assert.equal(game.note, '');
+});
+
+test('POST cannot choose its own id', async () => {
+  const game = await createGame({ id: 999999 });
+  assert.notEqual(game.id, 999999);
+});
+
+test('title over 200 characters or note over 1000 gets 400', async () => {
+  const longTitle = await send('POST', '/api/games', { title: 'x'.repeat(201), platform: 'PC' });
+  assert.equal(longTitle.status, 400);
+  assert.ok((await longTitle.json()).error);
+  const longNote = await send('POST', '/api/games', { title: 'X', platform: 'PC', note: 'x'.repeat(1001) });
+  assert.equal(longNote.status, 400);
+  // Exactly at the limit is fine
+  assert.equal((await send('POST', '/api/games', { title: 'x'.repeat(200), platform: 'PC' })).status, 201);
+});
+
+test('PUT with an invalid body on an existing id gets 400', async () => {
+  const game = await createGame();
+  const res = await send('PUT', `/api/games/${game.id}`, { platform: 'PC' });
+  assert.equal(res.status, 400);
+  assert.ok((await res.json()).error);
+  // The stored game is unchanged
+  assert.deepEqual(await (await send('GET', `/api/games/${game.id}`)).json(), game);
+});
+
+test('PUT on a missing id: invalid body gets 400, valid body gets 404', async () => {
+  const game = await createGame();
+  await send('DELETE', `/api/games/${game.id}`);
+  const bad = await send('PUT', `/api/games/${game.id}`, { title: '' });
+  assert.equal(bad.status, 400);
+  const good = await send('PUT', `/api/games/${game.id}`, { title: 'X', platform: 'PC' });
+  assert.equal(good.status, 404);
+  assert.deepEqual(await good.json(), { error: 'Game not found' });
+});
+
+test('PUT replaces the whole game: omitted fields go back to defaults', async () => {
+  const game = await createGame({ year: 2018, status: 'completed', note: 'Great' });
+  const res = await send('PUT', `/api/games/${game.id}`, { title: 'Renamed', platform: 'Switch' });
+  assert.equal(res.status, 200);
+  assert.deepEqual(await res.json(), {
+    id: game.id, title: 'Renamed', platform: 'Switch', year: null, status: 'backlog', note: '',
+  });
+});
+
+test('PUT cannot change the id', async () => {
+  const game = await createGame();
+  const res = await send('PUT', `/api/games/${game.id}`, { title: 'X', platform: 'PC', id: 999999 });
+  assert.equal((await res.json()).id, game.id);
+});
+
+test('PUT and DELETE with a non-numeric id get 404', async () => {
+  const put = await send('PUT', '/api/games/abc', { title: 'X', platform: 'PC' });
+  assert.equal(put.status, 404);
+  assert.deepEqual(await put.json(), { error: 'Game not found' });
+  const del = await send('DELETE', '/api/games/abc');
+  assert.equal(del.status, 404);
+  assert.deepEqual(await del.json(), { error: 'Game not found' });
 });

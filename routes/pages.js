@@ -18,7 +18,7 @@ router.get('/home', (req, res) => {
     <li><a href="/">/</a>: the collection app</li>
     <li><a href="/api/games">/api/games</a>: the games API</li>
     <li><a href="/about">/about</a>: about this app</li>
-    <li><a href="/api/platforms">/api/platforms</a>: supported platforms</li>
+    <li><a href="/api/platforms">/api/platforms</a>: platform suggestions</li>
     <li><a href="/api/statuses">/api/statuses</a>: play statuses</li>
   </ul>
 </body>

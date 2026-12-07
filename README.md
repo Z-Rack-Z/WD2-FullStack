@@ -12,9 +12,11 @@ owner once accounts arrive in Milestone 4.
 
 ## Run it
 
-Requires Node.js 18 or newer.
+Requires Node.js 20 or newer.
 
 ```bash
+git clone <this repository's URL> gamevault
+cd gamevault
 npm install
 npm start
 ```
@@ -35,9 +37,13 @@ whenever the server restarts.
 | PUT    | `/api/games/:id`  | Replace a game's fields            | 200 game         | 404, 400 |
 | DELETE | `/api/games/:id`  | Remove a game                      | 204 no body      | 404 |
 
-`title` and `platform` are required strings; `year` (1950–2100), `status` and `note` are optional.
+`title` (up to 200 characters) and `platform` are required strings; `year` (1950–2100),
+`status` and `note` (up to 1000 characters) are optional. `platform` is free text, so retro
+or rare systems are fine; `/api/platforms` only lists suggestions for the form.
 PUT replaces the whole game: any of `year`, `status` or `note` left out go back to their
 defaults (`null`, `backlog`, `""`). An unknown `?status=` filter gets 400.
+A PUT body is checked before the id is looked up, so a bad body is always 400; a valid
+body sent to an id that doesn't exist is 404.
 
 ```bash
 curl -i -X POST http://localhost:3000/api/games \
@@ -45,7 +51,7 @@ curl -i -X POST http://localhost:3000/api/games \
   -d '{"title":"Celeste","platform":"Switch","year":2018,"status":"completed"}'
 # HTTP/1.1 201 Created
 # Location: /api/games/4
-# {"id":4,"title":"Celeste","platform":"Switch","year":2018,"status":"completed","note":""}
+# {"title":"Celeste","platform":"Switch","year":2018,"status":"completed","note":"","id":4}
 
 curl -i http://localhost:3000/api/games/999
 # HTTP/1.1 404 Not Found
@@ -59,7 +65,7 @@ curl -i http://localhost:3000/api/games/999
 | GET    | `/`              | The Vue front end (`public/index.html`)              |
 | GET    | `/home`          | Original Milestone 1 home page                       |
 | GET    | `/about`         | About the app and its main collection (JSON)         |
-| GET    | `/api/platforms` | Platforms a game can be on (JSON)                    |
+| GET    | `/api/platforms` | Suggested platforms for the form (JSON)              |
 | GET    | `/api/statuses`  | Allowed play statuses (JSON)                         |
 | POST   | `/api/echo`      | Reads a JSON or form body and answers with it        |
 | any    | anything else    | 404 "Not found" (JSON under `/api`, text elsewhere)  |
@@ -80,7 +86,10 @@ curl -i http://localhost:3000/api/games/999
 `public/index.html` + `public/app.js` is a single Vue 3 page loaded from a CDN (no build
 step). On load it fetches `/api/games` into Vue state and renders the list with `v-for`.
 The add form uses `@submit.prevent` and `fetch` to POST JSON, then pushes the server's
-201 response into state, so the new game appears without a page reload.
+201 response into state, so the new game appears without a page reload. The page also
+loads `/api/platforms` (autocomplete suggestions for the free-text Platform field) and
+`/api/statuses`, filters the list by status, deletes with a confirmation, and shows
+loading, empty and error states.
 
 ## Project layout
 
@@ -90,11 +99,18 @@ app.js                      builds the Express app and its middleware, in order
 routes/pages.js             home, about, and theme routes
 routes/games.js             REST API for the games collection
 data/gamesStore.js          in-memory storage (swapped for a database in Milestone 3)
-data/constants.js           allowed platforms and statuses
+data/constants.js           suggested platforms and allowed statuses
 middleware/logger.js        request logger
 middleware/notFound.js      404 for unknown addresses
 middleware/errorHandler.js  turns errors into JSON responses
 public/                     Vue front end (index.html, app.js, styles.css)
 test/api.test.js            automated checks (npm test)
 docs/PLAN.md                build plan
+.claude/agents/             AI review roles used while building (engineer, PM, QA, designer, overseer)
 ```
+
+## Decisions and reflection
+
+<!-- TODO (student): write 3–5 sentences in your own words. Why this theme? What did you
+decide and why (e.g. free-text platforms, PUT checks the body before the id)? What was
+hardest to get right? -->

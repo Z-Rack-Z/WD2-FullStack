@@ -25,16 +25,16 @@ app.js                builds and exports the Express app (so tests can import it
 routes/pages.js       M1 GET/POST routes about the theme (non-collection)
 routes/games.js       express.Router() for /api/games (M2 CRUD)
 data/gamesStore.js    in-memory array + async functions getAll/getById/create/update/remove
-                      (async now so the M3 database swap only touches this file)
+                      (async now so the M3 database swap leaves the router unchanged)
 middleware/logger.js       logs "METHOD url status ms"
 middleware/notFound.js     404: JSON {error} for /api/*, plain text otherwise
-middleware/errorHandler.js 4-arg handler: bad JSON -> 400, err.status honored, else 500 JSON
+middleware/errorHandler.js 4-arg handler: bad JSON -> 400, err.status (400-599) honored, else 500 JSON
 public/index.html     Vue 3 from CDN (unpkg, global build), no build step
 public/app.js         Vue app: fetch list on mount, render from state, add-game form (no reload), delete button
 public/styles.css
 test/api.test.js      node:test + fetch against the app on an ephemeral port
 README.md             what it does, how to run, endpoint list, theme note
-.gitignore            node_modules, .env
+.gitignore            node_modules, .env, *.log, local .claude settings
 .env.example          PORT=3000
 ```
 
@@ -42,7 +42,7 @@ README.md             what it does, how to run, endpoint list, theme note
 - `npm start` starts cleanly; port = `process.env.PORT || 3000`.
 - GET `/`: home (HTML welcome with links)
 - GET `/about`: about the app/theme (JSON)
-- GET `/api/platforms`: list of supported platforms (JSON)
+- GET `/api/platforms`: platform suggestions (JSON)
 - GET `/api/statuses`: list of allowed statuses (JSON)
 - POST `/api/echo`: reads JSON or urlencoded form body and responds `{ received: <body> }`
 - Unknown address → 404 "Not found" (JSON for /api, text otherwise), never a crash or hang.
@@ -55,7 +55,7 @@ REST endpoints in `routes/games.js`, mounted with `app.use('/api/games', gamesRo
 |--------|-------------------|-------------------------|------------------------------|
 | GET    | /api/games        | 200 array               |                              |
 | GET    | /api/games/:id    | 200 game                | 404 `{error:"Game not found"}` |
-| POST   | /api/games        | 201 created game + `Location` header | 400 `{error}` if title/platform missing or wrong type |
+| POST   | /api/games        | 201 created game + `Location` header | 400 `{error}` if title/platform missing, wrong types, bad year/status, or over the length limits |
 | PUT    | /api/games/:id    | 200 updated game        | 404 / 400                    |
 | DELETE | /api/games/:id    | 204 no body             | 404                          |
 
