@@ -108,7 +108,6 @@ middleware/errorHandler.js  turns errors into JSON responses
 public/                     Vue front end (index.html, app.js, styles.css)
 test/api.test.js            automated checks (npm test)
 docs/PLAN.md                build plan
-.claude/agents/             AI review roles used while building (engineer, PM, QA, designer, overseer)
 ```
 
 ## Decisions and reflection
