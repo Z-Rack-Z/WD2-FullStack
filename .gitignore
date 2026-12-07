@@ -1,4 +1,6 @@
 node_modules/
 .env
 *.log
-.claude/
+# Local Claude Code settings stay private; .claude/agents/ is part of the project
+.claude/settings.local.json
+.claude/launch.json
