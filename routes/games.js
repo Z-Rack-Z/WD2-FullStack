@@ -1,7 +1,8 @@
 // REST API for the main collection, mounted at /api/games in app.js.
 // Paths are nouns; the HTTP method says what happens.
-// The raw ":id" string goes straight to the store, which decides whether it
-// is a usable id; an unusable or unknown id comes back as null/false (404).
+// The raw ":id" string goes straight to the store, which decides whether it is
+// a usable id. For an unusable or unknown id the store returns null or false,
+// and the route sends 404.
 const express = require('express');
 const store = require('../data/gamesStore');
 const { STATUSES } = require('../data/constants');
@@ -92,7 +93,8 @@ router.post('/', async (req, res) => {
 
 // PUT /api/games/:id: replace a game's fields
 router.put('/:id', async (req, res) => {
-  // Body first: a bad body is always 400; only a valid body on a missing id is 404.
+  // Check the body first, so a bad body is always 400 and only a valid body on a
+  // missing id is 404.
   const { error, game } = validateGame(req.body);
   if (error) return res.status(400).json({ error });
   const updated = await store.update(req.params.id, game);

@@ -10,7 +10,7 @@ const errorHandler = require('./middleware/errorHandler');
 
 const app = express();
 
-// Middleware order matters: each request flows through these top to bottom.
+// The order matters: each request goes through these from top to bottom.
 
 // 1. Logger first, so every request is logged, even 404s and errors.
 app.use(logger);
@@ -26,7 +26,7 @@ app.use(express.static(path.join(__dirname, 'public')));
 app.use('/', pagesRouter);
 app.use('/api/games', gamesRouter);
 
-// 5. Nothing matched: answer with a clear 404.
+// 5. If no route matched, send a 404.
 app.use(notFound);
 
 // 6. Error handler last (4 arguments): bad JSON -> 400, anything else -> 500.

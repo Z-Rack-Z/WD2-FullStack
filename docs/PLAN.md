@@ -1,10 +1,10 @@
-# GameVault — Build Plan (Milestones 1 & 2)
+# GameVault build plan (Milestones 1 and 2)
 
 Course project spec: https://joepangallo.github.io/webdev2/project/
 
 ## Theme and main collection
-**Theme:** personal video-game collection tracker.
-**Main collection:** `games`. Each game:
+The theme is a personal video-game collection tracker. The main collection is `games`,
+and each game has these fields:
 
 | field    | type    | notes                                                      |
 |----------|---------|------------------------------------------------------------|
@@ -45,8 +45,8 @@ README.md             what it does, how to run, endpoint list, theme note
 - GET `/api/platforms`: platform suggestions (JSON)
 - GET `/api/statuses`: list of allowed statuses (JSON)
 - POST `/api/echo`: reads JSON or urlencoded form body and responds `{ received: <body> }`
-- Unknown address → 404 "Not found" (JSON for /api, text otherwise), never a crash or hang.
-- Middleware in M1: express.json, express.urlencoded, notFound, errorHandler (so malformed JSON → 400, not a crash).
+- An unknown address gets a 404 "Not found" (JSON for /api, text otherwise) and must never crash or hang the server.
+- Middleware in M1: express.json, express.urlencoded, notFound, errorHandler (the error handler turns malformed JSON into a 400).
 
 ## Milestone 2 (commit + tag `milestone-2`)
 REST endpoints in `routes/games.js`, mounted with `app.use('/api/games', gamesRouter)`:
@@ -59,14 +59,14 @@ REST endpoints in `routes/games.js`, mounted with `app.use('/api/games', gamesRo
 | PUT    | /api/games/:id    | 200 updated game        | 404 / 400                    |
 | DELETE | /api/games/:id    | 204 no body             | 404                          |
 
-PUT semantics: full replacement of editable fields (title + platform required), id kept.
+PUT replaces every editable field (title and platform are required) and keeps the id.
 Non-numeric id (e.g. `/api/games/abc`) → 404 JSON (treated as "no such id").
 Seed: 3 starter games in memory.
 
-Middleware order in app.js (explainable):
+Middleware order in app.js, with the reason for each position:
 1. `logger`: first, so every request, including 404s and errors, is logged (it logs on `res.on('finish')` to capture the status).
 2. `express.json()` + `express.urlencoded({extended:false})`: parse bodies before any route reads `req.body`.
-3. `express.static('public')`: serves the Vue page at `/` (replaces the M1 home route; M1 HTML home moves to `/home` so nothing is thrown away).
+3. `express.static('public')`: serves the Vue page at `/`. That takes over the M1 home route, so the M1 HTML home moves to `/home` and is kept.
 4. Routers: pages router, then `/api/games` router.
 5. `notFound`: after all routes, catches anything unmatched.
 6. `errorHandler`: last, 4 arguments; catches thrown/next(err) errors, including bad JSON.

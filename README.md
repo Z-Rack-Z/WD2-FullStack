@@ -4,11 +4,11 @@ A personal video-game collection tracker built with Node.js, Express and Vue.
 
 ## Theme and main collection
 
-**Theme:** I keep track of the video games I own, am playing, have finished, or want to buy.
-**Main collection:** `games`. Each game has an `id`, `title`, `platform`, `year`,
-`status` (`backlog`, `playing`, `completed`, `wishlist`) and a `note`. Browsing the
-collection will be public. Adding, editing and deleting games will be private to the
-owner once accounts arrive in Milestone 4.
+The theme is my own game collection: the video games I own, am playing, have finished,
+or want to buy. The main collection is `games`. Each game has an `id`, `title`,
+`platform`, `year`, `status` (`backlog`, `playing`, `completed`, `wishlist`) and a `note`.
+Once accounts arrive in Milestone 4, anyone will be able to browse the collection, but
+only the owner will be able to add, edit or delete games.
 
 ## Run it
 
@@ -24,8 +24,8 @@ npm start
 Open http://localhost:3000 to use the app. To use another port: `PORT=4000 npm start`
 (PowerShell: `$env:PORT=4000; npm start`). Run the automated checks with `npm test`.
 
-Data is kept in memory for now (Milestone 2), so it resets to three starter games
-whenever the server restarts.
+For now (Milestone 2) the data lives in memory, so it goes back to the three starter
+games every time the server restarts.
 
 ## Games API (Milestone 2)
 
@@ -37,13 +37,13 @@ whenever the server restarts.
 | PUT    | `/api/games/:id`  | Replace a game's fields            | 200 game         | 404, 400 |
 | DELETE | `/api/games/:id`  | Remove a game                      | 204 no body      | 404 |
 
-`title` (up to 200 characters) and `platform` are required strings; `year` (1950–2100),
+`title` (up to 200 characters) and `platform` are required strings; `year` (1950 to 2100),
 `status` and `note` (up to 1000 characters) are optional. `platform` is free text, so retro
 or rare systems are fine; `/api/platforms` only lists suggestions for the form.
 PUT replaces the whole game: any of `year`, `status` or `note` left out go back to their
 defaults (`null`, `backlog`, `""`). An unknown `?status=` filter gets 400.
-A PUT body is checked before the id is looked up, so a bad body is always 400; a valid
-body sent to an id that doesn't exist is 404.
+PUT checks the body before it looks up the id, so a bad body always gets 400, and a
+valid body sent to an id that doesn't exist gets 404.
 
 ```bash
 curl -i -X POST http://localhost:3000/api/games \
@@ -72,19 +72,21 @@ curl -i http://localhost:3000/api/games/999
 
 ## Middleware order (app.js)
 
-1. **Request logger**: first, so every request is logged (it logs when the response
-   finishes, so it shows the real status code, including 404s and errors).
-2. **Body parsers** (`express.json`, `express.urlencoded`): before any route reads `req.body`.
-3. **Static files** (`express.static('public')`): serves the Vue page, its JS and CSS.
-4. **Routers**: `routes/pages.js`, then `routes/games.js` mounted with `app.use('/api/games', ...)`.
-5. **Not found**: after every route, so it only runs when nothing matched.
-6. **Error handler** (4 arguments): last, so it catches errors from everything above,
-   e.g. malformed JSON → 400 instead of a crash.
+1. Request logger. It goes first so every request gets logged. It writes its line when
+   the response finishes, so the log shows the real status code, 404s and errors included.
+2. Body parsers (`express.json`, `express.urlencoded`), so `req.body` is ready before any
+   route reads it.
+3. Static files (`express.static('public')`), which serve the Vue page and its JS and CSS.
+4. Routers: `routes/pages.js`, then `routes/games.js` mounted with `app.use('/api/games', ...)`.
+5. Not found. It comes after every route, so it only runs when nothing matched.
+6. Error handler (4 arguments). It goes last so it can catch errors from everything above.
+   Malformed JSON, for example, gets a 400 JSON response.
 
 ## Front end
 
-`public/index.html` + `public/app.js` is a single Vue 3 page loaded from a CDN (no build
-step). On load it fetches `/api/games` into Vue state and renders the list with `v-for`.
+`public/index.html` and `public/app.js` make up a single Vue 3 page. Vue is loaded from a
+CDN, so there is no build step. On load the page fetches `/api/games` into Vue state and
+renders the list with `v-for`.
 The add form uses `@submit.prevent` and `fetch` to POST JSON, then pushes the server's
 201 response into state, so the new game appears without a page reload. The page also
 loads `/api/platforms` (autocomplete suggestions for the free-text Platform field) and

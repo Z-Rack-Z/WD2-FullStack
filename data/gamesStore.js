@@ -1,7 +1,7 @@
 // In-memory storage for the games collection.
-// Every function is async and takes the raw id string from the URL, so that
-// in Milestone 3 the data can move to a real database without changing the
-// router: the storage code lives here (plus a connection setup and seed script).
+// Every function is async and takes the raw id string from the URL. When the
+// data moves to a real database in Milestone 3, only this file changes (plus a
+// connection setup and seed script) and the router stays the same.
 
 const SEED = [
   { title: 'Hades', platform: 'PC', year: 2020, status: 'completed', note: 'Beat it with every weapon' },
