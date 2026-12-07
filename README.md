@@ -1,14 +1,14 @@
 # GameVault
 
-A personal video-game collection tracker built with Node.js and Express.
+A personal video-game collection tracker built with Node.js, Express and Vue.
 
 ## Theme and main collection
 
 **Theme:** I keep track of the video games I own, am playing, have finished, or want to buy.
-**Main collection:** `games`. Each game has a `title`, `platform`, `year`, `status`
-(`backlog`, `playing`, `completed`, `wishlist`) and a `note`. Browsing the collection
-will be public. Adding, editing and deleting games will be private to the owner once
-accounts arrive in Milestone 4.
+**Main collection:** `games`. Each game has an `id`, `title`, `platform`, `year`,
+`status` (`backlog`, `playing`, `completed`, `wishlist`) and a `note`. Browsing the
+collection will be public. Adding, editing and deleting games will be private to the
+owner once accounts arrive in Milestone 4.
 
 ## Run it
 
@@ -19,33 +19,82 @@ npm install
 npm start
 ```
 
-Then open http://localhost:3000. To use another port: `PORT=4000 npm start`
-(PowerShell: `$env:PORT=4000; npm start`).
+Open http://localhost:3000 to use the app. To use another port: `PORT=4000 npm start`
+(PowerShell: `$env:PORT=4000; npm start`). Run the automated checks with `npm test`.
 
-## Routes (Milestone 1)
+Data is kept in memory for now (Milestone 2), so it resets to three starter games
+whenever the server restarts.
+
+## Games API (Milestone 2)
+
+| Method | Path              | What it does                       | Success          | Errors |
+|--------|-------------------|------------------------------------|------------------|--------|
+| GET    | `/api/games`      | List all games (`?status=playing` filters) | 200 array        |        |
+| GET    | `/api/games/:id`  | Get one game                       | 200 game         | 404 `{"error":"Game not found"}` |
+| POST   | `/api/games`      | Add a game                         | 201 game + `Location` header | 400 `{"error": ...}` on missing/invalid fields |
+| PUT    | `/api/games/:id`  | Replace a game's fields            | 200 game         | 404, 400 |
+| DELETE | `/api/games/:id`  | Remove a game                      | 204 no body      | 404 |
+
+`title` and `platform` are required strings; `year` (1950–2100), `status` and `note` are optional.
+PUT replaces the whole game: any of `year`, `status` or `note` left out go back to their
+defaults (`null`, `backlog`, `""`). An unknown `?status=` filter gets 400.
+
+```bash
+curl -i -X POST http://localhost:3000/api/games \
+  -H "Content-Type: application/json" \
+  -d '{"title":"Celeste","platform":"Switch","year":2018,"status":"completed"}'
+# HTTP/1.1 201 Created
+# Location: /api/games/4
+# {"id":4,"title":"Celeste","platform":"Switch","year":2018,"status":"completed","note":""}
+
+curl -i http://localhost:3000/api/games/999
+# HTTP/1.1 404 Not Found
+# {"error":"Game not found"}
+```
+
+## Other routes (Milestone 1)
 
 | Method | Path             | What it does                                         |
 |--------|------------------|------------------------------------------------------|
-| GET    | `/`              | Home page                                            |
+| GET    | `/`              | The Vue front end (`public/index.html`)              |
+| GET    | `/home`          | Original Milestone 1 home page                       |
 | GET    | `/about`         | About the app and its main collection (JSON)         |
 | GET    | `/api/platforms` | Platforms a game can be on (JSON)                    |
 | GET    | `/api/statuses`  | Allowed play statuses (JSON)                         |
 | POST   | `/api/echo`      | Reads a JSON or form body and answers with it        |
 | any    | anything else    | 404 "Not found" (JSON under `/api`, text elsewhere)  |
 
-Try the POST route:
+## Middleware order (app.js)
 
-```bash
-curl -X POST http://localhost:3000/api/echo -H "Content-Type: application/json" -d '{"title":"Hades","platform":"PC"}'
-# {"received":{"title":"Hades","platform":"PC"}}
-```
+1. **Request logger**: first, so every request is logged (it logs when the response
+   finishes, so it shows the real status code, including 404s and errors).
+2. **Body parsers** (`express.json`, `express.urlencoded`): before any route reads `req.body`.
+3. **Static files** (`express.static('public')`): serves the Vue page, its JS and CSS.
+4. **Routers**: `routes/pages.js`, then `routes/games.js` mounted with `app.use('/api/games', ...)`.
+5. **Not found**: after every route, so it only runs when nothing matched.
+6. **Error handler** (4 arguments): last, so it catches errors from everything above,
+   e.g. malformed JSON → 400 instead of a crash.
+
+## Front end
+
+`public/index.html` + `public/app.js` is a single Vue 3 page loaded from a CDN (no build
+step). On load it fetches `/api/games` into Vue state and renders the list with `v-for`.
+The add form uses `@submit.prevent` and `fetch` to POST JSON, then pushes the server's
+201 response into state, so the new game appears without a page reload.
 
 ## Project layout
 
 ```
-server.js               starts the server (reads PORT)
-app.js                  builds the Express app and its middleware
-routes/pages.js         home, about, and theme routes
-middleware/notFound.js  404 for unknown addresses
-middleware/errorHandler.js  turns errors (e.g. bad JSON) into JSON responses
+server.js                   starts the server (reads PORT)
+app.js                      builds the Express app and its middleware, in order
+routes/pages.js             home, about, and theme routes
+routes/games.js             REST API for the games collection
+data/gamesStore.js          in-memory storage (swapped for a database in Milestone 3)
+data/constants.js           allowed platforms and statuses
+middleware/logger.js        request logger
+middleware/notFound.js      404 for unknown addresses
+middleware/errorHandler.js  turns errors into JSON responses
+public/                     Vue front end (index.html, app.js, styles.css)
+test/api.test.js            automated checks (npm test)
+docs/PLAN.md                build plan
 ```

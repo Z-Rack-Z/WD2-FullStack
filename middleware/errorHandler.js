@@ -3,9 +3,9 @@
 function errorHandler(err, req, res, next) {
   if (res.headersSent) return next(err);
 
-  // Malformed JSON body from express.json()
+  // Malformed JSON, or JSON that isn't an object/array (express.json is strict)
   if (err.type === 'entity.parse.failed') {
-    return res.status(400).json({ error: 'Request body is not valid JSON' });
+    return res.status(400).json({ error: 'Request body must be a valid JSON object or array' });
   }
 
   const status = err.status || err.statusCode || 500;
